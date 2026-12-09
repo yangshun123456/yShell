@@ -438,11 +438,15 @@ func (a *App) GenerateTemplate(request string) (string, error) {
 	return a.modelSvc.GenerateTemplate(request)
 }
 
-func (a *App) Plan(ctxData any) (string, error) {
+func (a *App) Plan(ctxData json.RawMessage) (string, error) {
 	if err := a.guard(true); err != nil {
 		return "", err
 	}
-	return a.modelSvc.Plan(ctxData)
+	var parsed any
+	if len(ctxData) > 0 {
+		_ = json.Unmarshal(ctxData, &parsed)
+	}
+	return a.modelSvc.Plan(parsed)
 }
 
 func (a *App) Analyze(excerpt string) (string, error) {
@@ -575,11 +579,15 @@ func (a *App) List(id, dir string) ([]FileEntry, error) {
 	return a.sftpMgr.List(id, dir)
 }
 
-func (a *App) File(id, action, src string, dest any) (any, error) {
+func (a *App) File(id, action, src string, dest json.RawMessage) (any, error) {
 	if err := a.guard(true); err != nil {
 		return nil, err
 	}
-	return a.sftpMgr.File(id, action, src, dest)
+	var destVal any
+	if len(dest) > 0 {
+		_ = json.Unmarshal(dest, &destVal)
+	}
+	return a.sftpMgr.File(id, action, src, destVal)
 }
 
 func (a *App) Downloads() ([]DownloadRecord, error) {

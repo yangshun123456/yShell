@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -524,4 +525,59 @@ func TestPreferredHostKeyAlgorithmsOrderAndNegotiation(t *testing.T) {
 	if negotiatedFingerprint != expectedEdFingerprint {
 		t.Fatalf("expected Ed25519 fingerprint %s, got %s", expectedEdFingerprint, negotiatedFingerprint)
 	}
+}
+
+func TestAppBoundMethodsHaveNoRawAnyInputsAndAcceptNullJSON(t *testing.T) {
+	appType := reflect.TypeOf(&App{})
+	for i := 0; i < appType.NumMethod(); i++ {
+		m := appType.Method(i)
+		// Method.Type index 0 is receiver (*App)
+		for p := 1; p < m.Type.NumIn(); p++ {
+			paramType := m.Type.In(p)
+			if paramType.Kind() == reflect.Interface && paramType.NumMethod() == 0 {
+				t.Fatalf("exported method App.%s parameter #%d uses raw any/interface{}, which panics in Wails v2 when frontend passes null", m.Name, p)
+			}
+		}
+	}
+
+	tmp := t.TempDir()
+	store := NewStore(tmp)
+	box := NewMemorySecretBox()
+	app := NewApp()
+	app.store = store
+	app.box = box
+	app.activation = NewActivationService(store, box)
+	app.sshMgr = NewSSHManager(nil, nil)
+	app.sftpMgr = NewSFTPManager(app.sshMgr, nil, nil, nil)
+	app.modelSvc = NewModelService(store, box)
+
+	appVal := reflect.ValueOf(app)
+	simulateWailsCall := func(methodName string, rawArgs []string) {
+		t.Helper()
+		method := appVal.MethodByName(methodName)
+		if !method.IsValid() {
+			t.Fatalf("missing method App.%s", methodName)
+		}
+		mType := method.Type()
+		if len(rawArgs) != mType.NumIn() {
+			t.Fatalf("App.%s arg mismatch: got %d want %d", methodName, len(rawArgs), mType.NumIn())
+		}
+		callArgs := make([]reflect.Value, len(rawArgs))
+		for i, raw := range rawArgs {
+			inType := mType.In(i)
+			holder := reflect.New(inType).Interface()
+			if err := json.Unmarshal([]byte(raw), holder); err != nil {
+				t.Fatalf("App.%s arg %d unmarshal failed: %v", methodName, i, err)
+			}
+			callArgs[i] = reflect.ValueOf(holder).Elem()
+		}
+		// Must not panic (would return business error for missing session/model)
+		_ = method.Call(callArgs)
+	}
+
+	simulateWailsCall("File", []string{`"sess-missing"`, `"readText"`, `"/temp.txt"`, `null`})
+	simulateWailsCall("File", []string{`"sess-missing"`, `"rename"`, `"/a"`, `"/b"`})
+	simulateWailsCall("File", []string{`"sess-missing"`, `"saveText"`, `"/a"`, `{"text":"hi","version":"v1"}`})
+	simulateWailsCall("Plan", []string{`null`})
+	simulateWailsCall("Plan", []string{`{"request":"hello"}`})
 }
