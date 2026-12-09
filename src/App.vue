@@ -57,13 +57,14 @@ watch(()=>messages.value.map(({content,output,status,approval,completion})=>[con
 },{flush:'post',deep:true})
 const sidePanels=reactive({
   servers:{width:228,min:176,max:390,collapsed:false},
+  leftDock:{width:260,min:190,max:600,collapsed:false},
   assistant:{width:440,min:250,max:720,collapsed:false}
 })
 const panelLayoutKey='ssh-workbench-panel-layout-v1'
 function restorePanelLayout(){
   try{
     const saved=JSON.parse(localStorage.getItem(panelLayoutKey))
-    for(const key of ['servers','assistant']){
+    for(const key of ['servers','leftDock','assistant']){
       const panel=sidePanels[key], value=saved?.[key]
       if(!value||typeof value!=='object')continue
       if(Number.isFinite(value.width))panel.width=Math.min(panel.max,Math.max(panel.min,value.width))
@@ -81,6 +82,7 @@ function savePanelLayout(){
 restorePanelLayout()
 const panelLayout=computed(()=>({
   '--server-width':(sidePanels.servers.collapsed?44:sidePanels.servers.width)+'px',
+  '--left-dock-width':sidePanels.leftDock.width+'px',
   '--assistant-width':(sidePanels.assistant.collapsed?44:sidePanels.assistant.width)+'px'
 }))
 const panelDrag=ref(null)
@@ -94,7 +96,7 @@ function movePanelResize(event){
   const drag=panelDrag.value
   if(!drag||drag.id!==event.pointerId)return
   const panel=sidePanels[drag.key]
-  const direction=drag.key==='servers'?1:-1
+  const direction=drag.key==='assistant'?-1:1
   const width=drag.startWidth+(event.clientX-drag.startX)*direction
   drag.collapse=width<panel.min-36
   panel.width=Math.min(panel.max,Math.max(panel.min,width))
@@ -105,7 +107,8 @@ function finishPanelResize(event){
   const panel=sidePanels[drag.key]
   if(event.type==='pointerup'&&drag.collapse){
     panel.width=drag.startWidth
-    panel.collapsed=true
+    if(drag.key==='leftDock')leftDockOpen.value=false
+    else panel.collapsed=true
     nextTick(()=>document.getElementById('expand-'+drag.key)?.focus())
   }
   panelDrag.value=null
@@ -129,10 +132,11 @@ function expandPanel(key){
 function resizePanelWithKey(event,key){
   const panel=sidePanels[key]
   if(event.key==='Home'){
-    panel.collapsed=true
+    if(key==='leftDock')leftDockOpen.value=false
+    else panel.collapsed=true
     nextTick(()=>document.getElementById('expand-'+key)?.focus())
   }else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-    const direction=key==='servers'?1:-1
+    const direction=key==='assistant'?-1:1
     const delta=event.key==='ArrowRight'?16:-16
     panel.width=Math.min(panel.max,Math.max(panel.min,panel.width+delta*direction))
   }else return
@@ -1982,7 +1986,7 @@ onMounted(async()=>{
       </aside>
 
       <!-- Left Dock: SFTP Tree / Quick Workflows -->
-      <aside v-show="leftDockOpen" class="left-dock">
+      <aside v-show="leftDockOpen" id="left-dock-panel" class="left-dock">
         <template v-if="leftDockTab==='files'">
           <div class="pane-head compact">
             <span><Folder :size="15"/> SFTP 文件</span>
@@ -2003,23 +2007,25 @@ onMounted(async()=>{
               <button class="danger" @click="confirmFileDeletion([...checkedFiles])">删除所选</button>
             </div>
             <div class="scroll dock-tree-list" :data-drop-dir="folder" :class="{'file-drop-target':dropTarget===folder}" @dragover="fileDragOver($event,folder)" @dragleave="fileDragLeave" @drop.prevent="dropFiles($event,folder)">
-              <div v-for="f in fileTree" :key="f.path" class="file-tree-row"
-                :data-drop-dir="f.dir?f.path:undefined"
-                :class="{chosen:checkedFiles.has(f.path)||selected===f.path||(!selected&&f.root),'file-drop-target':dropTarget===f.path}"
-                :style="{paddingInlineStart:(6+f.depth*16)+'px'}"
-                @contextmenu.prevent="openFileMenu($event,f)"
-                @dragover="f.dir&&fileDragOver($event,f.path)" @dragleave="f.dir&&fileDragLeave($event)"
-                @drop="f.dir&&($event.stopPropagation(),$event.preventDefault(),dropFiles($event,f.path))">
-                <input v-if="!f.root" class="file-tree-checkbox" type="checkbox" :checked="checkedFiles.has(f.path)" :aria-label="'选择 '+f.path" @change="toggleCheckedFile(f.path)">
-                <button class="file-name" :draggable="!f.root" @dragstart="startFileDrag($event,f)" @dragend="clearFileDrag"
-                  :aria-expanded="f.dir?(f.root?treeRootOpen:expandedFolders.has(f.path)):undefined" @click="f.dir?toggleFolder(f):openFileEditor(f)">
-                  <span class="tree-arrow" :class="{branch:f.dir,open:f.root?treeRootOpen:expandedFolders.has(f.path)}" aria-hidden="true"></span>
-                  <component :is="f.dir?Folder:File" :size="15" :class="f.dir?'tree-folder':'tree-file'"/>
-                  <span class="tree-name" :title="f.path">{{f.name}}</span>
-                </button>
-                <div v-if="!f.root" class="tree-actions">
-                  <small v-if="!f.dir" :title="f.size+' B'">{{formatSize(f.size)}}</small>
-                  <button v-if="!f.dir" title="下载" @click="fileAction('download',f)"><Download :size="13"/></button>
+              <div class="dock-tree-inner">
+                <div v-for="f in fileTree" :key="f.path" class="file-tree-row"
+                  :data-drop-dir="f.dir?f.path:undefined"
+                  :class="{chosen:checkedFiles.has(f.path)||selected===f.path||(!selected&&f.root),'file-drop-target':dropTarget===f.path}"
+                  :style="{paddingInlineStart:(6+f.depth*12)+'px'}"
+                  @contextmenu.prevent="openFileMenu($event,f)"
+                  @dragover="f.dir&&fileDragOver($event,f.path)" @dragleave="f.dir&&fileDragLeave($event)"
+                  @drop="f.dir&&($event.stopPropagation(),$event.preventDefault(),dropFiles($event,f.path))">
+                  <input v-if="!f.root" class="file-tree-checkbox" type="checkbox" :checked="checkedFiles.has(f.path)" :aria-label="'选择 '+f.path" @change="toggleCheckedFile(f.path)">
+                  <button class="file-name" :draggable="!f.root" @dragstart="startFileDrag($event,f)" @dragend="clearFileDrag"
+                    :aria-expanded="f.dir?(f.root?treeRootOpen:expandedFolders.has(f.path)):undefined" @click="f.dir?toggleFolder(f):openFileEditor(f)">
+                    <span class="tree-arrow" :class="{branch:f.dir,open:f.root?treeRootOpen:expandedFolders.has(f.path)}" aria-hidden="true"></span>
+                    <component :is="f.dir?Folder:File" :size="15" :class="f.dir?'tree-folder':'tree-file'"/>
+                    <span class="tree-name" :title="f.path">{{f.name}}</span>
+                  </button>
+                  <div v-if="!f.root" class="tree-actions">
+                    <small v-if="!f.dir" :title="f.size+' B'">{{formatSize(f.size)}}</small>
+                    <button v-if="!f.dir" title="下载" @click="fileAction('download',f)"><Download :size="13"/></button>
+                  </div>
                 </div>
               </div>
               <p v-if="treeRootOpen&&!files.length" class="muted" style="padding:12px;font-size:12px;">{{refreshingFiles?'正在读取目录…':'可将本地文件拖到这里上传。'}}</p>
@@ -2108,6 +2114,13 @@ onMounted(async()=>{
           <div class="dock-server-hint">双击任意服务器新建连接标签 · 右键编辑</div>
         </template>
       </aside>
+      <div v-if="leftDockOpen" id="resize-leftDock" class="panel-divider panel-divider-left-dock"
+        role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整左侧停靠栏宽度"
+        aria-controls="left-dock-panel" :aria-valuemin="sidePanels.leftDock.min"
+        :aria-valuemax="sidePanels.leftDock.max" :aria-valuenow="sidePanels.leftDock.width"
+        @pointerdown="beginPanelResize($event,'leftDock')" @pointermove="movePanelResize"
+        @pointerup="finishPanelResize" @pointercancel="finishPanelResize" @lostpointercapture="finishPanelResize"
+        @keydown="resizePanelWithKey($event,'leftDock')"></div>
 
       <!-- Center Vertical Split: Multi-tab Editor + xterm Terminal -->
       <section class="ide-center">

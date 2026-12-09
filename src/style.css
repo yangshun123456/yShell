@@ -471,13 +471,13 @@ svg { flex-shrink: 0; }
 .ide-workspace {
   position: relative;
   display: grid;
-  grid-template-columns: 38px 256px minmax(0, 1fr) var(--assistant-width, 440px) 38px;
+  grid-template-columns: 38px var(--left-dock-width, 260px) minmax(0, 1fr) var(--assistant-width, 440px) 38px;
   min-height: 0;
   min-width: 0;
   background: var(--bg-canvas);
 }
 .ide-workspace.left-closed { grid-template-columns: 38px minmax(0, 1fr) var(--assistant-width, 440px) 38px; }
-.ide-workspace.right-closed { grid-template-columns: 38px 256px minmax(0, 1fr) 38px; }
+.ide-workspace.right-closed { grid-template-columns: 38px var(--left-dock-width, 260px) minmax(0, 1fr) 38px; }
 .ide-workspace.left-closed.right-closed { grid-template-columns: 38px minmax(0, 1fr) 38px; }
 .ide-workspace:has(> .welcome) { grid-template-columns: minmax(0, 1fr); }
 
@@ -537,7 +537,8 @@ svg { flex-shrink: 0; }
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
-.dock-tree-list { flex: 1; min-height: 0; padding: 4px; }
+.dock-tree-list { flex: 1; min-height: 0; padding: 4px; overflow: auto; }
+.dock-tree-inner { min-width: 100%; width: max-content; }
 
 /* Left Dock Quick Server List */
 .dock-server-list { flex: 1; min-height: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
@@ -588,7 +589,7 @@ svg { flex-shrink: 0; }
 
 /* SFTP File Tree Rows */
 .file-drop-target { outline: 1px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
-.file-tree-row { display: flex; align-items: center; min-height: 27px; border-radius: 4px; }
+.file-tree-row { display: flex; align-items: center; min-height: 27px; width: 100%; border-radius: 4px; }
 .file-tree-row:hover { background: #232323; }
 .file-tree-row.chosen { background: var(--green-row); color: #FFFFFF; }
 .file-tree-row.chosen:hover { background: #2B9B57; }
@@ -599,7 +600,7 @@ svg { flex-shrink: 0; }
 .file-tree-row.file-drop-target { background: rgba(40, 167, 90, 0.35); }
 .file-tree-checkbox { width: 13px; height: 13px; flex: none; margin: 0 0 0 6px; padding: 0; accent-color: var(--accent); cursor: pointer; }
 .file-tree-row .file-name {
-  flex: 1;
+  flex: 1 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -614,13 +615,13 @@ svg { flex-shrink: 0; }
 }
 .file-tree-row .file-name:hover:not(:disabled) { background: transparent; color: inherit; }
 .file-name[draggable=true] { cursor: grab; }
-.tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.tree-name { white-space: nowrap; font-size: 12.5px; }
 .tree-arrow { display: grid; place-items: center; flex: 0 0 10px; }
 .tree-arrow.branch::before { content: ""; border-block: 4px solid transparent; border-inline-start: 5px solid var(--muted); }
 .tree-arrow.open::before { transform: rotate(90deg); }
-.tree-folder { color: #E6B83A; fill: #E6B83A; }
-.tree-file { color: var(--text-secondary); }
-.tree-actions { display: flex; align-items: center; gap: 3px; padding-inline-end: 4px; opacity: 0; }
+.tree-folder { color: #E6B83A; fill: #E6B83A; flex-shrink: 0; }
+.tree-file { color: var(--text-secondary); flex-shrink: 0; }
+.tree-actions { display: flex; align-items: center; gap: 3px; flex: none; margin-inline-start: auto; padding-inline: 8px 4px; opacity: 0; }
 .file-tree-row:hover .tree-actions, .file-tree-row:focus-within .tree-actions { opacity: 1; }
 .tree-actions small { font-family: var(--font-mono); font-size: 10.5px; }
 .tree-actions button { padding: 2px 4px; }
@@ -1040,6 +1041,7 @@ svg { flex-shrink: 0; }
 /* Panel Resize Dividers */
 .panel-divider { position: absolute; inset-block: 0; width: 8px; z-index: 4; cursor: col-resize; touch-action: none; }
 .panel-divider-servers { left: calc(var(--server-width) - 4px); }
+.panel-divider-left-dock { left: calc(38px + var(--left-dock-width, 260px) - 4px); }
 .panel-divider-assistant { right: calc(var(--assistant-width) + 38px - 4px); }
 .panel-divider::after { content: ""; position: absolute; inset-block: 0; left: 3px; width: 2px; background: var(--accent); opacity: 0; }
 .panel-divider:hover::after, .panel-divider:focus-visible::after, .panel-divider:active::after { opacity: 0.75; }
