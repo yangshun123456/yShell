@@ -44,7 +44,7 @@
 
 ### 2. Three-Pane Workbench (SFTP + Terminal + AI Copilot)
 
-- **SFTP Explorer & Editor**: Tree navigation, drag-and-drop file upload with overwrite prompt, download queue, safe remote ZIP/TAR extraction, and in-app text editing with timestamped remote backups & rollback.
+- **SFTP Explorer**: Resizable left dock (`190px–600px` persisted width) with horizontal scrolling for deep directory trees and long filenames, drag-and-drop uploads with overwrite prompts, download queue, and safe remote ZIP/TAR extraction.
 - **Interactive Terminal**: Powered by `@xterm/xterm` with fit/search addons and direct text-selection analysis via the AI panel.
 - **AI Operations Copilot**: Supports conversational command generation and multi-step deployment planning under configurable permission modes (`Request Approval` vs. `Full Access`) with automatic post-command diagnostics.
 
@@ -52,7 +52,19 @@
 
 ---
 
-### 3. Visual Workflow Builder (DAG Engine)
+### 3. Built-in Remote Text Editor & Auto-Backup Rollback
+
+Click any remote config file or script in the SFTP tree to edit it directly above the live terminal:
+
+- **Multi-Tab Editing & Vertical Split**: Open multiple remote files side-by-side in tabs with unsaved dirty indicators, line numbers, `Cmd/Ctrl + S` quick save, and a draggable splitter between the editor and terminal (double-click to toggle full-screen terminal).
+- **Encoding & Format Preservation**: Guards against binary files and mixed line endings (up to 1 MB UTF-8 files) while preserving original BOM, LF/CRLF newlines, and remote file permissions/ownership.
+- **Conflict Detection & Automatic Backups**: Verifies the remote SHA-256 content version before atomic save to prevent blind overwrites, automatically creating timestamped backups (`*.workbench-backup-*`) that can be browsed and restored in one click via **Backups & Restore**.
+
+![Remote Text Editor & Split Terminal](./docs/screenshots/06-editor.png)
+
+---
+
+### 4. Visual Workflow Builder (DAG Engine)
 
 Built with **Vue Flow** on the frontend and a concurrent Go DAG runner on the backend, supporting both manual graph authoring and **one-prompt AI workflow generation**:
 
@@ -64,7 +76,7 @@ Built with **Vue Flow** on the frontend and a concurrent Go DAG runner on the ba
 
 ---
 
-### 4. Execution History & Trace Replay
+### 5. Execution History & Trace Replay
 
 - Categorizes and filters past runs (`Workflow`, `AI Action`, `Quick Task`) across time buckets and statuses.
 - Inspects per-node duration bars, stdout/stderr outputs, errors, and jumps straight back to the DAG canvas.
@@ -73,7 +85,7 @@ Built with **Vue Flow** on the frontend and a concurrent Go DAG runner on the ba
 
 ---
 
-### 5. OpenAI-Compatible Multi-Model Profiles
+### 6. OpenAI-Compatible Multi-Model Profiles
 
 - Includes quick presets for **DeepSeek**, **OpenAI**, and **Google Gemini**, while working with any OpenAI-compatible endpoint or local model runtime (e.g., Ollama / vLLM) with multi-profile switching.
 
